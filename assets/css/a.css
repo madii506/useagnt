@@ -122,7 +122,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 @keyframes rise{from{transform:translateY(60%) rotate(4deg);opacity:0}to{transform:none;opacity:1}}
 .cta{display:flex;gap:12px;flex-wrap:wrap;animation:fade 1s .4s both}
 .ca-pill{margin-top:18px;display:inline-flex;gap:10px;align-items:center;background:#fff;border-radius:999px;padding:8px 8px 8px 16px;font:500 13px var(--mono)}
-.hero-bot{position:relative;height:min(78svh,760px);min-height:420px;translate:0 calc(var(--hp) * -12vh);scale:calc(1 - var(--hp) * .14)}
+.hero-bot{position:relative;height:min(78svh,760px);min-height:420px}
 .hero-bot canvas,.bot-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:2}
 .orbit{position:absolute;inset:0;pointer-events:none}
 .orbit i,.coin{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 7%,#d9f2ff 8% 28%,#7ccaf8 62%,#3a97ea 100%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.9),inset 0 -5px 8px rgba(23,103,194,.35),0 8px 18px rgba(23,103,194,.26);will-change:transform}
