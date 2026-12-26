@@ -80,7 +80,7 @@ void main(){
   if (disc < 0.0){ gl_FragColor = vec4(0.0); return; }
   float t = max(-bb - sqrt(disc), 0.0), tmax = -bb + sqrt(disc), hit = -1.0, gmin = 9.0;
   for (int i = 0; i < 90; i++){ float h = map(ro + rd * t); gmin = min(gmin, h); if (h < 0.0008 * t){ hit = t; break; } t += h * 0.95; if (t > tmax) break; }
-  if (hit < 0.0){ float g = exp(-gmin * 10.0) * 0.18; gl_FragColor = vec4(GLOW, g); return; }
+  if (hit < 0.0){ gl_FragColor = vec4(0.0); return; }
   vec3 pos = ro + rd * hit; map(pos); float part = gPart, id = gId;
   // being born: it appears slice by slice, like the mark
   if (uReveal < 0.999){ float band = fract(pos.y * 9.0); if (band > uReveal * 1.08 || pos.y > uReveal * 3.4) { gl_FragColor = vec4(0.0); return; } }

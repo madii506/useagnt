@@ -1,5 +1,5 @@
 // AGNT page logic: the scroll scenes, live data, the agents, and every button that signs something.
-import { Agent } from './sky.js?v=1';
+import { Agent } from './sky.js?v=2';
 import * as WL from './wallet.js?v=1';
 
 const CONFIG = { ca: '', x: '' };
@@ -68,15 +68,22 @@ function cloudSvg(seed) {
 }
 function sky() {
   const clouds = [];
-  const make = (box, count, depth) => { for (let i = 0; i < count; i++) { const d = document.createElement('div'); d.className = 'cloud'; d.innerHTML = cloudSvg(i + depth * 31); const sc = depth ? 0.6 + Math.random() * 0.9 : 0.35 + Math.random() * 0.45; box.appendChild(d); clouds.push({ el: d, x: Math.random() * 1.2 - 0.1, y: Math.random(), sc, v: (depth ? 0.012 : 0.005) * (0.6 + Math.random()), depth }); } };
+  const make = (box, count, depth) => { for (let i = 0; i < count; i++) { const d = document.createElement('div'); d.className = 'cloud'; d.innerHTML = cloudSvg(i + depth * 31); const sc = depth ? 0.6 + Math.random() * 0.9 : 0.35 + Math.random() * 0.45; box.appendChild(d); clouds.push({ el: d, x: Math.random() * 1.2 - 0.1, y: Math.random(), sc, v: (depth ? 0.012 : 0.005) * (0.6 + Math.random()), depth, base: depth ? 0.96 : 0.66, o: 1 }); } };
   make($('#cloudsFar'), 7, 0); make($('#cloudsNear'), innerWidth < 700 ? 4 : 7, 1);
   const motes = $('#motes'); for (let i = 0; i < 26; i++) { const m = document.createElement('i'); m.className = 'mote'; m.style.left = Math.random() * 100 + '%'; m.style.top = Math.random() * 100 + '%'; m.style.animationDelay = (-Math.random() * 9) + 's'; m.style.animationDuration = (7 + Math.random() * 6) + 's'; motes.appendChild(m); }
+  const bot = $('#heroBot');
   frames.add((now, dt) => {
-    const sy = scrollY, H = innerHeight, Wd = innerWidth;
+    const sy = scrollY, H = innerHeight, Wd = innerWidth, hr = bot.getBoundingClientRect();
+    // nothing white may sit behind the hero agent: a cloud that drifts behind it fades out and comes back once it has passed
+    const keep = hr.bottom > 0 && hr.top < H ? { l: hr.left + hr.width * 0.16, r: hr.right - hr.width * 0.16, t: hr.top, b: hr.bottom } : null;
     for (const c of clouds) {
       if (!reduce) c.x += c.v * dt / 1000; if (c.x > 1.15) c.x = -0.3;
-      const par = c.depth ? 0.35 : 0.12, y = ((c.y * H * 1.6 - sy * par) % (H * 1.6) + H * 1.6) % (H * 1.6) - H * 0.3;
-      c.el.style.transform = `translate3d(${(c.x * Wd + PTR.sx * (c.depth ? 18 : 6)).toFixed(1)}px,${y.toFixed(1)}px,0) scale(${c.sc})`;
+      const par = c.depth ? 0.35 : 0.12, y = ((c.y * H * 1.6 - sy * par) % (H * 1.6) + H * 1.6) % (H * 1.6) - H * 0.3, x = c.x * Wd + PTR.sx * (c.depth ? 18 : 6);
+      const cx = x + 150, cy = y + 65, hw = 150 * c.sc * 0.86, hh = 65 * c.sc * 0.8;
+      const hit = keep && cx + hw > keep.l && cx - hw < keep.r && cy + hh > keep.t && cy - hh < keep.b;
+      c.o += ((hit ? 0 : 1) - c.o) * (reduce ? 1 : 0.12);
+      c.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${c.sc})`;
+      c.el.style.opacity = (c.base * c.o).toFixed(3);
     }
   });
   if (reduce) return;
@@ -266,10 +273,10 @@ async function loadLive() {
     const rows = (j.recent || []).slice(0, 16);
     if (rows.length) {
       const item = t => `<a class="tick" href="https://pump.fun/coin/${esc(t.id)}" target="_blank" rel="noopener">${t.icon ? `<img src="${esc(t.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-ph="${esc((t.symbol || '?').slice(0, 2))}">` : `<span class="ph">${esc((t.symbol || '?').slice(0, 2))}</span>`}<b>$${esc((t.symbol || '').slice(0, 12))}</b><small>${usd(t.mcap)} · ${ago(t.created)}</small></a>`;
-      const html = rows.map(item).join(''); $('#ticker').innerHTML = html + html;
+      const head = '<span class="tick-k"><span class="live-dot"></span>New on pump.fun</span>', html = head + rows.map(item).join(''); $('#ticker').innerHTML = html + html;
     }
     calc();
-  } catch (e) { if (!S.live) $('#ticker').innerHTML = '<span class="tick-wait">The launch feed did not answer. Retrying…</span>'; }
+  } catch (e) { if (!S.live) $('#ticker').innerHTML = '<span class="tick-k"><span class="live-dot"></span>New on pump.fun</span><span class="tick-wait">The launch feed did not answer. Retrying…</span>'; }
 }
 addEventListener('error', e => { const el = e.target; if (el instanceof HTMLImageElement && el.hasAttribute('data-ph')) { const s = document.createElement('span'); s.className = 'ph'; s.textContent = el.dataset.ph; el.replaceWith(s); } }, true);
 async function loadFacts() {
