@@ -111,24 +111,14 @@ function cursor() {
   frames.add(() => { cx += (x - cx) * 0.22; cy += (y - cy) * 0.22; c.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0)`; });
 }
 
-// ---------- the scroll bar: a coin rolls side to side, one small coin per section ----------
-function coinbar() {
-  const secs = $$('main section[data-fl]'), box = $('#cbMarks'), fillEl = $('#cbFill'), coin = $('#cbCoin'), navs = $$('.links a');
-  const labels = { top: 'AGNT', idea: 'The idea', life: 'Life', path: 'Fees', agents: 'Agents', launch: 'Launch', pair: 'Pair', math: 'Math', history: 'History', rules: 'Rules', faq: 'FAQ' };
-  box.innerHTML = secs.map(sc => `<a href="#${sc.id}" aria-label="${labels[sc.id] || sc.id}"><span>${labels[sc.id] || sc.id}</span></a>`).join('');
-  const marks = $$('a', box); let W = 0, pos = [], cur = -1, last = '';
-  const measure = () => { const max = Math.max(1, document.documentElement.scrollHeight - innerHeight); W = box.offsetWidth; pos = secs.map(sc => clamp(sc.offsetTop / max, 0, 1)); marks.forEach((m, i) => { m.style.left = (pos[i] * 100).toFixed(3) + '%'; }); };
-  measure(); addEventListener('resize', debounce(measure, 150)); addEventListener('load', measure); setTimeout(measure, 1500); document.fonts && document.fonts.ready.then(measure);
-  let shown = 0;
+// ---------- the nav follows the page, and the sky deepens as you go down ----------
+function navState() {
+  const secs = $$('main section[data-fl]'), navs = $$('.links a'); let cur = -1, last = '';
   frames.add(() => {
-    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = clamp(scrollY / max, 0, 1);
-    shown += (p - shown) * (reduce ? 1 : 0.18);
-    const key = shown.toFixed(4); if (key === last) return; last = key;
-    document.documentElement.style.setProperty('--alt', p.toFixed(3));
-    fillEl.style.transform = `scaleX(${shown.toFixed(4)})`;
-    coin.style.transform = `translate3d(${(shown * W).toFixed(1)}px,0,0) rotate(${(shown * 2160).toFixed(1)}deg)`;
+    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = clamp(scrollY / max, 0, 1).toFixed(3);
+    if (p === last) return; last = p;
+    document.documentElement.style.setProperty('--alt', p);
     let k = 0; secs.forEach((sc, i) => { if (sc.getBoundingClientRect().top < innerHeight * 0.45) k = i; });
-    marks.forEach((m, i) => { m.classList.toggle('on', pos[i] <= shown + 0.002); m.classList.toggle('cur', i === k); });
     if (k !== cur) { cur = k; const id = secs[k].id; navs.forEach(n => n.classList.toggle('on', n.dataset.nav === id || (n.dataset.nav === 'math' && id === 'history') || (n.dataset.nav === 'life' && id === 'idea'))); }
   });
 }
@@ -685,7 +675,7 @@ function faqScene() {
 
 // ---------- start ----------
 function caPill() { if (!CONFIG.ca) return; const p = $('#caPill'); p.hidden = false; p.innerHTML = `<span>CA</span><b>${short(CONFIG.ca)}</b><button class="btn ghost" data-copy="${esc(CONFIG.ca)}" type="button">Copy</button>`; }
-const boot = [sky, cursor, coinbar, reveals, agents3d, heroScene, ideaScene, lifeScene, dropScene, boardUI, drawerUI, walletUI, launchUI, pairUI, calcUI, historyScene, rulesScene, faqScene, caPill];
+const boot = [sky, cursor, navState, reveals, agents3d, heroScene, ideaScene, lifeScene, dropScene, boardUI, drawerUI, walletUI, launchUI, pairUI, calcUI, historyScene, rulesScene, faqScene, caPill];
 for (const f of boot) { try { f(); } catch (e) { console.error(f.name, e); } }
 $$('input[type=range]').forEach(fill);
 loadCaps(); loadLive(); loadFacts(); loadAgents(); route();
