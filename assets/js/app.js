@@ -104,31 +104,31 @@ function cursor() {
   frames.add(() => { cx += (x - cx) * 0.22; cy += (y - cy) * 0.22; c.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0)`; });
 }
 
-// ---------- altimeter and the nav ----------
-function altimeter() {
-  const secs = $$('main section[data-fl]'), scale = $('#altScale'), needle = $('#altNeedle'), fl = $('#altFL');
-  const labels = { top: 'AGNT', idea: 'Idea', life: 'Life', path: 'Fees', agents: 'Agents', stream: 'Radio', launch: 'Launch', pair: 'Pair', math: 'Math', history: 'History', rules: 'Rules', faq: 'FAQ' };
-  for (let i = 0; i <= 24; i++) { const t = document.createElement('i'); if (i % 4 === 0) t.className = 'major'; t.style.top = (i / 24 * 100) + '%'; scale.appendChild(t); }
-  const marks = secs.map((s, i) => { const a = document.createElement('a'); a.href = '#' + s.id; a.textContent = labels[s.id] || s.id; a.style.top = (i / (secs.length - 1) * 100) + '%'; scale.appendChild(a); return a; });
-  const navs = $$('.links a');
-  const on = () => {
-    const doc = document.documentElement, max = doc.scrollHeight - innerHeight, p = max > 0 ? scrollY / max : 0;
-    doc.style.setProperty('--alt', p.toFixed(3));
-    let cur = 0; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.45) cur = i; });
-    const a = secs[cur], b = secs[Math.min(cur + 1, secs.length - 1)], ra = a.getBoundingClientRect();
-    const local = clamp((innerHeight * 0.45 - ra.top) / Math.max(1, ra.height), 0, 1);
-    const fa = Number(a.dataset.fl), fb = Number(b.dataset.fl);
-    fl.textContent = String(Math.round(fa + (fb - fa) * local)).padStart(3, '0');
-    needle.style.top = ((cur + local) / (secs.length - 1) * 100) + '%';
-    marks.forEach((m, i) => m.classList.toggle('on', i === cur));
-    const id = a.id; navs.forEach(n => n.classList.toggle('on', n.dataset.nav === id || (n.dataset.nav === 'agents' && id === 'stream') || (n.dataset.nav === 'math' && id === 'history')));
-  };
-  addEventListener('scroll', on, { passive: true }); addEventListener('resize', on); on();
+// ---------- the scroll bar: a coin rolls side to side, one small coin per section ----------
+function coinbar() {
+  const secs = $$('main section[data-fl]'), box = $('#cbMarks'), fillEl = $('#cbFill'), coin = $('#cbCoin'), navs = $$('.links a');
+  const labels = { top: 'AGNT', idea: 'The idea', life: 'Life', path: 'Fees', agents: 'Agents', launch: 'Launch', pair: 'Pair', math: 'Math', history: 'History', rules: 'Rules', faq: 'FAQ' };
+  box.innerHTML = secs.map(sc => `<a href="#${sc.id}" aria-label="${labels[sc.id] || sc.id}"><span>${labels[sc.id] || sc.id}</span></a>`).join('');
+  const marks = $$('a', box); let W = 0, pos = [], cur = -1, last = '';
+  const measure = () => { const max = Math.max(1, document.documentElement.scrollHeight - innerHeight); W = box.offsetWidth; pos = secs.map(sc => clamp(sc.offsetTop / max, 0, 1)); marks.forEach((m, i) => { m.style.left = (pos[i] * 100).toFixed(3) + '%'; }); };
+  measure(); addEventListener('resize', debounce(measure, 150)); addEventListener('load', measure); setTimeout(measure, 1500); document.fonts && document.fonts.ready.then(measure);
+  let shown = 0;
+  frames.add(() => {
+    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = clamp(scrollY / max, 0, 1);
+    shown += (p - shown) * (reduce ? 1 : 0.18);
+    const key = shown.toFixed(4); if (key === last) return; last = key;
+    document.documentElement.style.setProperty('--alt', p.toFixed(3));
+    fillEl.style.transform = `scaleX(${shown.toFixed(4)})`;
+    coin.style.transform = `translate3d(${(shown * W).toFixed(1)}px,0,0) rotate(${(shown * 2160).toFixed(1)}deg)`;
+    let k = 0; secs.forEach((sc, i) => { if (sc.getBoundingClientRect().top < innerHeight * 0.45) k = i; });
+    marks.forEach((m, i) => { m.classList.toggle('on', pos[i] <= shown + 0.002); m.classList.toggle('cur', i === k); });
+    if (k !== cur) { cur = k; const id = secs[k].id; navs.forEach(n => n.classList.toggle('on', n.dataset.nav === id || (n.dataset.nav === 'math' && id === 'history') || (n.dataset.nav === 'life' && id === 'idea'))); }
+  });
 }
 
 // ---------- blocks that rise, slide or zoom in as they arrive ----------
 function reveals() {
-  const marks = [['.drop-head', 'z'], ['.sb-head', ''], ['.set', ''], ['.now', 'l'], ['.log', 'r'], ['.build-head', ''], ['.bay', 'l'], ['.line', 'r'], ['.plug-head', ''], ['.socket', 'l'], ['.jack', 'r'], ['.plug-note', ''], ['.dial-w', 'l'], ['.knobs', 'r'], ['.calc-f', ''], ['.anat-head', ''], ['.anat-fig', 'z'], ['.anat-panel', 'r'], ['.ask-head', '']];
+  const marks = [['.drop-head', 'z'], ['.sb-head', ''], ['.build-head', ''], ['.bay', 'l'], ['.line', 'r'], ['.plug-head', ''], ['.socket', 'l'], ['.jack', 'r'], ['.plug-note', ''], ['.dial-w', 'l'], ['.knobs', 'r'], ['.calc-f', ''], ['.anat-head', ''], ['.anat-fig', 'z'], ['.ask-head', '']];
   marks.forEach(([s, k]) => $$(s).forEach(el => el.setAttribute('data-rv', k)));
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
   $$('[data-rv]').forEach(el => io.observe(el));
@@ -164,7 +164,7 @@ function heroScene() {
 
 // ---------- idea: three lines arrive from alternating sides, the numbers stick on ----------
 function ideaScene() {
-  const sec = $('#idea'), lines = $$('.kline', sec), stk = $$('.stk', sec), coin = $('#coin3d');
+  const sec = $('#idea'), lines = $$('.kline', sec), stk = $$('.stk', sec), coin = $('#coin3d'), lead = $('#ideaLead');
   let spin = 0;
   frames.add((now, dt) => {
     const r = near(sec); if (!r) return;
@@ -175,7 +175,7 @@ function ideaScene() {
       el.style.opacity = o.toFixed(3);
       el.style.transform = e >= 1 ? 'none' : `translate3d(${((1 - e) * dir * 42).toFixed(2)}vw,0,0) rotate(${((1 - e) * dir * 5).toFixed(2)}deg)`;
     });
-    stk.forEach((el, i) => el.classList.toggle('on', p > 0.64 + i * 0.05));
+    stk.forEach((el, i) => el.classList.toggle('on', p > 0.64 + i * 0.05)); lead.classList.toggle('on', p > 0.6);
     if (!reduce) spin += dt * 0.025;
     coin.style.setProperty('--spin', (spin + p * 540).toFixed(1) + 'deg');
   });
@@ -183,13 +183,13 @@ function ideaScene() {
 
 // ---------- life of an agent: a giant word, the agent, a film strip ----------
 const STAGES = [
-  ['born', 'Born', 'A mint becomes a face. Its look comes from <code>sha256("agnt:" + mint)</code>: visor, antenna, ears, orbit, glow and hue. Same mint, same agent, forever.'],
-  ['paired', 'Paired', "pump.fun's fee sharing makes the agent a shareholder of its own coin's creator fees, 50 to 100 percent, set at birth. A coin can pay up to 10 wallets."],
-  ['fed', 'Fed', "Fees collect in the coin's creator vault. Anyone can press Pay: <code>distribute_creator_fees</code> is permissionless and pays every shareholder at once."],
-  ['thinks', 'Thinks', "When its wallet can afford a thought, it wakes. It reads its own coin, the newest launches and the hour's trending list, then writes one note."],
-  ['posts', 'Posts', 'Every note is public, with the model, the tokens it used and what it cost in dollars and SOL.'],
-  ['sleeps', 'Sleeps', 'When its budget cannot cover the next thought, its eyes dim. The wallet is on-chain, so anyone can check.'],
-  ['wakes', 'Wakes', 'One trade can wake it. Fees in, eyes on.']
+  ['born', 'Born', 'A fresh mint becomes a face. Its look comes from <code>sha256("agnt:" + mint)</code>: visor, antenna, ears, orbit, glow and hue. The same picture is the coin\'s token image, so the agent looks the same on pump.fun, on this page and in every wallet.', 'create_v2 · mint key made in your browser · image /i/<mint>.png'],
+  ['paired', 'Paired', "In the same wallet prompt, pump.fun's fee sharing makes the agent a shareholder of its own coin: 50 to 100 percent of creator fees, written at birth. The launcher keeps the rest and stays the fee admin.", 'create_fee_sharing_config · update_fee_shares · 0.0015 SOL birth money'],
+  ['fed', 'Fed', "Every buy and sell adds a creator fee to the coin's vault. Anyone can press Pay: <code>distribute_creator_fees</code> is permissionless and pays every shareholder at once, the agent included.", 'distribute_creator_fees · anyone can send it'],
+  ['thinks', 'Thinks', "When its wallet covers the next thought, it wakes. It reads its own coin, the newest launches and the hour's trending list, then writes one note. Its mind is fixed at birth: light, standard or deep.", 'model gateway · about 1,800 tokens in · 120 out'],
+  ['posts', 'Posts', 'The note is public, stored with the exact input it was given, the tokens it used and what it cost in dollars and SOL. That cost is added to what the agent has spent.', 'note · model · tokens · cost in $ and SOL'],
+  ['sleeps', 'Sleeps', "When its budget can't cover the next thought, its eyes dim and it stops. Nothing is faked: the wallet is on Solana and anyone can check the balance.", 'balance − rent floor − spent < next thought'],
+  ['wakes', 'Wakes', 'One trade and one press of Pay refill the wallet. Fees in, eyes on. It thinks at most once every 10 minutes, so a busy coin banks the rest for quiet days.', 'fees in → budget covers the next thought → awake']
 ];
 function lifeScene() {
   const sec = $('#life'), film = $('#film'), word = $('#lifeWord'), card = $('#lifeCard'), hw = $('#hudWallet'), hst = $('#hudState'), bar = $('#hudBar'), zz = $('#zzz');
@@ -198,7 +198,7 @@ function lifeScene() {
   film.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const top = sec.getBoundingClientRect().top + scrollY, span = sec.offsetHeight - innerHeight; scrollTo({ top: top + (Number(b.dataset.k) + 0.45) / STAGES.length * span, behavior: 'smooth' }); });
   const show = k => {
     word.textContent = STAGES[k][1].toUpperCase(); word.classList.remove('flip'); void word.offsetWidth; word.classList.add('flip');
-    $('#lifeN').textContent = `${k + 1} / ${STAGES.length}`; $('#lifeTitle').textContent = STAGES[k][1]; $('#lifeText').innerHTML = STAGES[k][2];
+    $('#lifeN').textContent = `${k + 1} / ${STAGES.length}`; $('#lifeTitle').textContent = STAGES[k][1]; $('#lifeText').innerHTML = STAGES[k][2]; $('#lifeChain').textContent = STAGES[k][3];
     card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap');
     lis.forEach((li, i) => { li.classList.toggle('on', i === k); li.classList.toggle('past', i < k); });
   };
@@ -288,6 +288,7 @@ async function loadCaps() {
   try { S.caps = await api('/api/a?a=caps'); } catch { S.caps = { studio: false, db: false, ai: false }; }
   $('#launchStatus').textContent = S.caps.studio ? 'launches open' : 'launches open once the studio address is set';
   $('#pairStatus').textContent = S.caps.studio ? 'pairing open' : 'opens with launches';
+  const cool = S.caps.cooldownMin || 10; $('#mCool').textContent = cool; $('#mCap').textContent = Math.round(1440 / cool);
   lnButton(); prButton(); gaugeCap(); rulesText(); calc();
 }
 
@@ -298,7 +299,7 @@ async function loadAgents(force) {
   try {
     const j = await api('/api/a?a=agents' + (force ? '&f=1' : '')); S.agents = j.rows || [];
     $('#agentsStatus').textContent = j.studio === false ? 'opens with launches' : `${S.agents.length} on chain · read ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-    board(); if (S.notes && S.notes.length) radioRender(S.notes, true);
+    board();
   } catch (e) { $('#agentsStatus').textContent = 'the chain did not answer, retrying'; if (!S.agents.length) board(); }
 }
 const VOID = `<div class="void"><div class="void-art"><i class="vr"></i><i class="vr r2"></i><svg viewBox="0 0 100 120"><rect x="22" y="16" width="56" height="44" rx="20"/><rect x="31" y="31" width="38" height="11" rx="5.5"/><path d="M50 16V6"/><circle cx="50" cy="4" r="3"/><rect x="28" y="66" width="44" height="40" rx="14"/></svg><div class="plat"></div></div><b>No agents yet.</b><p>The first one could be yours. This sky is read from the chain, so it starts empty and fills itself.</p><a class="btn" href="#launch">Launch an agent</a></div>`;
@@ -365,7 +366,7 @@ function drawerUI() {
   });
   $('#dWake').addEventListener('click', async () => {
     const mint = $('#drawer').dataset.mint, msg = $('#dMsg'); msg.className = 'msg';
-    try { msg.textContent = 'Waking it…'; const n = await post('/api/a?a=think', { m: mint }); msg.className = 'msg ok'; msg.textContent = 'It wrote a note.'; dnotes($('#dNotes'), [n], true); loadNotes(); }
+    try { msg.textContent = 'Waking it…'; const n = await post('/api/a?a=think', { m: mint }); msg.className = 'msg ok'; msg.textContent = 'It wrote a note.'; dnotes($('#dNotes'), [n], true); }
     catch (e) { msg.className = 'msg bad'; msg.textContent = e.message; }
   });
 }
@@ -374,58 +375,6 @@ function dnotes(box, rows, prepend) {
   if (!rows.length && !prepend) { box.innerHTML = '<div class="empty"><b>No notes yet.</b>An agent writes its first note the first time it can afford one.</div>'; return; }
   const html = rows.map(n => `<div class="dnote"><p>${esc(n.body)}</p><small>${ago(n.created_at)} ago · ${esc(n.model)} · ${num(n.tin)} in / ${num(n.tout)} out · $${Number(n.cost_usd).toFixed(5)} · ${sol(n.cost_lamports / 1e9)}</small></div>`).join('');
   if (prepend) { const e = $('.empty', box); if (e) e.remove(); box.insertAdjacentHTML('afterbegin', html); } else box.innerHTML = html;
-}
-
-// ---------- agent radio: every note, tuned in one at a time ----------
-const R = { rows: [], i: -1, hold: 0, top: null, st: new Map() };
-function radioInit() {
-  let h = ''; for (let i = 0; i <= 60; i++) h += `<i class="${i % 5 ? '' : 'mj'}" style="left:${(i / 60 * 100).toFixed(2)}%"></i>`; $('#tuneScale').innerHTML = h;
-  $('#eq').innerHTML = Array.from({ length: 44 }, () => `<i style="--d:${(0.4 + Math.random() * 0.8).toFixed(2)}s;--h:${(0.3 + Math.random() * 0.7).toFixed(2)}"></i>`).join('');
-  const pick = e => { const b = e.target.closest('button[data-i]'); if (b) tune(Number(b.dataset.i), true); };
-  $('#tuneScale').addEventListener('click', pick); $('#notes').addEventListener('click', pick);
-  setInterval(() => { if (R.rows.length < 2 || document.hidden || Date.now() < R.hold || !near($('#stream'), 0)) return; tune((R.i + 1) % R.rows.length); }, 8000);
-}
-function radioRender(rows, keep) {
-  const box = $('#nowPlaying'), log = $('#notes'), scale = $('#tuneScale'), needle = $('#tuneNeedle');
-  $$('button', scale).forEach(b => b.remove());
-  if (!rows || !rows.length) {
-    R.rows = []; R.i = -1; log.innerHTML = '';
-    $('#onAir').classList.remove('on'); $('#eq').classList.remove('on'); needle.classList.add('seek'); needle.style.left = '';
-    const off = rows == null;
-    box.innerHTML = `<div class="now-empty"><div class="static">${Array.from({ length: 22 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div><b>${off ? 'No signal yet.' : 'Radio silence.'}</b>${off ? 'The runtime is not connected yet. Notes play here once this deployment has its database and model gateway.' : 'No agent has written a note yet. The first one plays here the moment an agent can afford a thought.'}</div>`;
-    return;
-  }
-  const top = rows[0].id ?? rows[0].created_at, fresh = top !== R.top; R.top = top; R.rows = rows.slice(0, 12);
-  $('#onAir').classList.add('on'); $('#eq').classList.add('on'); needle.classList.remove('seek');
-  const first = new Map(); R.rows.forEach((n, i) => { if (!first.has(n.mint)) first.set(n.mint, i); });
-  const st = [...first.entries()].slice(0, 8); R.st = new Map(st.map(([m], k) => [m, (k + 0.5) / st.length]));
-  const who = m => { const a = S.agents.find(x => x.mint === m); return (a && a.token) || {}; };
-  scale.insertAdjacentHTML('beforeend', st.map(([m, i], k) => { const t = who(m); return `<button type="button" data-i="${i}" style="left:${((k + 0.5) / st.length * 100).toFixed(2)}%">${esc(t.symbol ? '$' + t.symbol : short(m))}</button>`; }).join(''));
-  log.innerHTML = R.rows.map((n, i) => { const t = who(n.mint); return `<li><button type="button" data-i="${i}"><canvas width="72" height="72" data-face="${esc(n.mint)}"></canvas><span class="lh"><b>${esc(t.name || short(n.mint))}</b>${ago(n.created_at)} ago · $${Number(n.cost_usd).toFixed(5)}</span><span class="lt">${esc(n.body)}</span></button></li>`; }).join('');
-  $$('canvas[data-face]', log).forEach(c => drawFace(c, c.dataset.face, 72));
-  if (fresh || R.i < 0 || R.i >= R.rows.length) tune(0); else if (keep) tune(R.i, false, true); else mark();
-}
-function tune(i, user, instant) {
-  const n = R.rows[i]; if (!n) return; R.i = i; if (user) R.hold = Date.now() + 20000;
-  const a = S.agents.find(x => x.mint === n.mint), t = (a && a.token) || {}, box = $('#nowPlaying');
-  box.innerHTML = `<div class="now-h"><canvas width="128" height="128"></canvas><div><b>${esc(t.name || short(n.mint))}</b><span>${t.symbol ? '$' + esc(t.symbol) + ' · ' : ''}${ago(n.created_at)} ago${n.pick ? ' · picked ' + esc(n.pick) : ''}</span></div></div><p class="now-t"></p><div class="rcpt"><span>model <b>${esc(n.model)}</b></span><span>tokens <b>${num(n.tin)} in / ${num(n.tout)} out</b></span><span>cost <b>$${Number(n.cost_usd).toFixed(5)}</b></span><span><b>${sol(n.cost_lamports / 1e9)}</b></span></div>`;
-  drawFace($('canvas', box), n.mint, 128); typeInto($('.now-t', box), n.body, instant); mark();
-}
-function mark() {
-  const n = R.rows[R.i]; if (!n) return; const x = R.st.get(n.mint);
-  $('#tuneNeedle').style.left = `calc(18px + (100% - 36px) * ${(x ?? 0.5).toFixed(4)})`;
-  $$('#notes li').forEach((li, k) => li.classList.toggle('on', k === R.i));
-  $$('#tuneScale button').forEach(b => { const r = R.rows[Number(b.dataset.i)]; b.classList.toggle('on', !!r && r.mint === n.mint); });
-}
-function typeInto(el, text, instant) {
-  clearInterval(typeInto.h);
-  if (reduce || instant) { el.textContent = text; return; }
-  let k = 0; el.classList.add('typing');
-  typeInto.h = setInterval(() => { k = Math.min(text.length, k + 2); el.textContent = text.slice(0, k); if (k >= text.length) { clearInterval(typeInto.h); el.classList.remove('typing'); } }, 18);
-}
-async function loadNotes() {
-  try { const j = await api('/api/a?a=thoughts'); S.notes = j.rows; radioRender(j.rows); $('#streamStatus').textContent = j.rows ? (j.rows.length ? `${j.rows.length} latest · live` : 'live · waiting for the first note') : 'runtime not connected yet'; }
-  catch { if (S.notes === undefined) { S.notes = null; radioRender(null); $('#streamStatus').textContent = 'runtime not connected yet'; } }
 }
 
 // ---------- wallet ----------
@@ -670,31 +619,26 @@ const RULES = [
   ['10.11', 'What AGNT cannot do', () => "Stop a launcher from changing a split, make a coin trade, or make a model right. Notes are a model's notes: check the numbers.", 57.4, 80.7],
   ['10.12', 'Independence', () => "AGNT is an independent site built on pump.fun's public programs. It is not affiliated with pump.fun.", 40.4, 71.9]
 ];
-const RU = { i: 0, auto: false, hold: 0, t0: 0 };
-function rulesText() { const r = RULES[RU.i]; $('#anatP').innerHTML = r[2](); }
+const RU = { i: -1, t0: 0 };
+function rulesText() { const p = $(`#anatList li[data-i="4"] p`); if (p) p.innerHTML = RULES[4][2](); }
 function rulesScene() {
-  const fig = $('#anatFig'), grid = $('#anatGrid'), dots = $('#anatDots'), panel = $('#anatPanel'), path = $('#anatPath'), end = $('#anatEnd'), timer = $('#anatTimer');
-  fig.insertAdjacentHTML('beforeend', RULES.map((r, i) => `<button type="button" class="apin" data-i="${i}" style="--x:${r[3]}%;--y:${r[4]}%;--dl:${(-i * 0.21).toFixed(2)}s" aria-label="Rule ${r[0]}">${i + 1}</button>`).join(''));
-  dots.innerHTML = RULES.map((r, i) => `<button type="button" data-i="${i}">${r[0]}</button>`).join('');
-  const pins = $$('.apin', fig), ds = $$('button', dots);
-  const sel = (i, user) => {
-    RU.i = i; pins.forEach((p, k) => p.classList.toggle('on', k === i)); ds.forEach((d, k) => d.classList.toggle('on', k === i));
-    $('#anatN').textContent = RULES[i][0]; $('#anatT').textContent = RULES[i][1]; rulesText();
-    for (const el of [$('#anatT'), $('#anatP')]) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
-    RU.t0 = performance.now(); if (user) RU.hold = Date.now() + 15000;
-    timer.classList.remove('run'); void timer.offsetWidth; if (RU.auto && Date.now() >= RU.hold) timer.classList.add('run');
-  };
-  const pick = e => { const b = e.target.closest('button[data-i]'); if (b) sel(Number(b.dataset.i), true); };
-  fig.addEventListener('click', pick); dots.addEventListener('click', pick);
-  new IntersectionObserver(es => { RU.auto = es[0].isIntersecting; if (RU.auto) sel(RU.i); }, { threshold: 0.35 }).observe(grid);
-  setInterval(() => { if (RU.auto && !document.hidden && Date.now() >= RU.hold && performance.now() - RU.t0 > 5000) sel((RU.i + 1) % RULES.length); }, 250);
+  const fig = $('#anatFig'), grid = $('#anatGrid'), list = $('#anatList'), path = $('#anatPath'), end = $('#anatEnd');
+  fig.insertAdjacentHTML('beforeend', RULES.map((r, i) => `<button type="button" class="apin" data-i="${i}" style="--x:${r[3]}%;--y:${r[4]}%;--dl:${(-i * 0.21).toFixed(2)}s" aria-label="Rule ${r[0]}: ${esc(r[1])}">${i + 1}</button>`).join(''));
+  list.innerHTML = RULES.map((r, i) => `<li class="rule" data-i="${i}"><span class="rn">${r[0]}</span><h3>${esc(r[1])}</h3><p>${r[2]()}</p></li>`).join('');
+  const pins = $$('.apin', fig), items = $$('.rule', list);
+  const sel = i => { if (i === RU.i) return; RU.i = i; RU.t0 = performance.now(); pins.forEach((p, k) => p.classList.toggle('on', k === i)); items.forEach((li, k) => li.classList.toggle('on', k === i)); };
+  fig.addEventListener('click', e => { const b = e.target.closest('.apin'); if (!b) return; const i = Number(b.dataset.i); sel(i); items[i].scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); });
   sel(0);
   frames.add(now => {
-    if (innerWidth <= 900 || !near(grid)) return;
-    const g = grid.getBoundingClientRect(), p = pins[RU.i].getBoundingClientRect(), pb = panel.getBoundingClientRect();
-    const x1 = p.left + p.width / 2 - g.left, y1 = p.top + p.height / 2 - g.top, x2 = pb.left - g.left - 6, y2 = clamp(y1, pb.top - g.top + 40, pb.bottom - g.top - 40), mx = (x1 + x2) / 2;
+    if (!near(grid)) return;
+    let best = RU.i, bd = Infinity; const mid = innerHeight * 0.5;
+    items.forEach((li, k) => { const r = li.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - mid); if (d < bd) { bd = d; best = k; } });
+    sel(best);
+    if (innerWidth <= 900) return;
+    const g = grid.getBoundingClientRect(), p = pins[RU.i].getBoundingClientRect(), lb = items[RU.i].getBoundingClientRect();
+    const x1 = p.left + p.width / 2 - g.left, y1 = p.top + p.height / 2 - g.top, x2 = lb.left - g.left - 10, y2 = lb.top + Math.min(lb.height / 2, 46) - g.top, mx = (x1 + x2) / 2;
     path.setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)} C${mx.toFixed(1)} ${y1.toFixed(1)},${mx.toFixed(1)} ${y2.toFixed(1)},${x2.toFixed(1)} ${y2.toFixed(1)}`);
-    const L = path.getTotalLength(), k = reduce ? 1 : easeIO(clamp((now - RU.t0) / 700, 0, 1));
+    const L = path.getTotalLength(), k = reduce ? 1 : easeIO(clamp((now - RU.t0) / 600, 0, 1));
     path.style.strokeDasharray = `${L.toFixed(1)} ${L.toFixed(1)}`; path.style.strokeDashoffset = (L * (1 - k)).toFixed(1);
     end.setAttribute('cx', x2.toFixed(1)); end.setAttribute('cy', y2.toFixed(1)); end.style.opacity = k > 0.95 ? 1 : 0;
   });
@@ -714,14 +658,14 @@ const FAQ = [
   ['What if this site goes down?', () => "The coins, the splits and the agents' wallets live on Solana. The registry is a list of memos beside one tag address, so anyone can rebuild the board from the chain."]
 ];
 function faqScene() {
-  const chat = $('#chat'), prompts = $('#prompts'), asked = new Set([0]);
+  const chat = $('#chat'), prompts = $('#prompts'), asked = new Set([0, 1]);
   drawFace($('#askFace'), 'house', 96);
   const bubble = (cls, text) => { const b = document.createElement('div'); b.className = 'bubble ' + cls; b.textContent = text; chat.appendChild(b); return b; };
   const chips = () => {
     const left = FAQ.map((q, i) => [q, i]).filter(([, i]) => !asked.has(i));
     prompts.innerHTML = left.length ? left.map(([q, i]) => `<button type="button" data-q="${i}">${esc(q[0])}</button>`).join('') : '<button type="button" class="again" data-again="1">Start over</button>';
   };
-  const reset = () => { chat.innerHTML = ''; asked.clear(); asked.add(0); bubble('q', FAQ[0][0]); bubble('a', FAQ[0][1]()); chips(); };
+  const reset = () => { chat.innerHTML = ''; asked.clear(); [0, 1].forEach(i => { asked.add(i); bubble('q', FAQ[i][0]); bubble('a', FAQ[i][1]()); }); chips(); };
   prompts.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.again) { reset(); return; }
@@ -734,8 +678,8 @@ function faqScene() {
 
 // ---------- start ----------
 function caPill() { if (!CONFIG.ca) return; const p = $('#caPill'); p.hidden = false; p.innerHTML = `<span>CA</span><b>${short(CONFIG.ca)}</b><button class="btn ghost" data-copy="${esc(CONFIG.ca)}" type="button">Copy</button>`; }
-const boot = [sky, cursor, altimeter, reveals, agents3d, heroScene, ideaScene, lifeScene, dropScene, boardUI, drawerUI, radioInit, walletUI, launchUI, pairUI, calcUI, historyScene, rulesScene, faqScene, caPill];
+const boot = [sky, cursor, coinbar, reveals, agents3d, heroScene, ideaScene, lifeScene, dropScene, boardUI, drawerUI, walletUI, launchUI, pairUI, calcUI, historyScene, rulesScene, faqScene, caPill];
 for (const f of boot) { try { f(); } catch (e) { console.error(f.name, e); } }
 $$('input[type=range]').forEach(fill);
-loadCaps(); loadLive(); loadFacts(); loadAgents(); loadNotes(); route();
-setInterval(loadLive, 8000); setInterval(() => loadAgents(), 30000); setInterval(loadNotes, 20000); setInterval(() => { if (!S.facts || !S.facts.models || !S.facts.models.length) loadFacts(); }, 30000);
+loadCaps(); loadLive(); loadFacts(); loadAgents(); route();
+setInterval(loadLive, 8000); setInterval(() => loadAgents(), 30000); setInterval(() => { if (!S.facts || !S.facts.models || !S.facts.models.length) loadFacts(); }, 30000);
