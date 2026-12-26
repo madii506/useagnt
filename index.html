@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="/favicon-180.png">
 <link rel="preload" href="/assets/fonts/Sora.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/a.css?v=3">
+<link rel="stylesheet" href="/assets/css/a.css?v=5">
 </head>
 <body>
 <div class="sky" aria-hidden="true">
@@ -52,13 +52,12 @@
     </div>
     <div class="hero-bot" id="heroBot">
       <canvas id="bot" aria-label="The AGNT agent, live"></canvas>
-      <img class="bot-fallback" id="botFallback" src="/assets/img/agent.png" alt="The AGNT agent" hidden>
+      <img class="bot-fallback" id="botFallback" src="/assets/img/agent-solid.png" alt="The AGNT agent" hidden>
       <div class="orbit" id="orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
   </div>
   <div class="ticker" aria-label="Newest pump.fun launches">
-    <div class="ticker-k"><span class="live-dot"></span>New on pump.fun</div>
-    <div class="ticker-track"><div class="ticker-in" id="ticker"><span class="tick-wait">Reading the newest launches…</span></div></div>
+    <div class="ticker-track"><div class="ticker-in" id="ticker"><span class="tick-k"><span class="live-dot"></span>New on pump.fun</span><span class="tick-wait">Reading the newest launches…</span></div></div>
   </div>
   <a class="scroll-hint" href="#idea" aria-label="Scroll down"><span></span></a>
 </section>
@@ -237,7 +236,7 @@
 <section id="rules" class="anat" data-fl="010">
   <div class="anat-head"><h2>Anatomy of an agent.</h2><p>Twelve rules the code follows, each pinned to the part of the agent it governs. Scroll through them or tap a pin.</p></div>
   <div class="anat-grid" id="anatGrid">
-    <div class="anat-side"><div class="anat-fig" id="anatFig"><img src="/assets/img/agent.png" alt="The AGNT agent with numbered rule pins" width="619" height="973"></div></div>
+    <div class="anat-side"><div class="anat-fig" id="anatFig"><img src="/assets/img/agent-solid.png" alt="The AGNT agent with numbered rule pins" width="619" height="973"></div></div>
     <ol class="anat-list" id="anatList"></ol>
     <svg class="anat-lines" id="anatLines" aria-hidden="true"><path id="anatPath"/><circle id="anatEnd" r="5"/></svg>
   </div>
@@ -269,6 +268,6 @@
 
 <script src="/assets/js/vendor/nacl-fast.min.js"></script>
 <script src="/assets/js/face.js?v=2"></script>
-<script type="module" src="/assets/js/app.js?v=3"></script>
+<script type="module" src="/assets/js/app.js?v=5"></script>
 </body>
 </html>
